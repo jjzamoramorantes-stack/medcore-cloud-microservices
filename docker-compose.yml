@@ -1,0 +1,47 @@
+services:
+  ms-auth-pacientes:
+    build: ./ms-auth-pacientes
+    container_name: medcore-auth
+    networks:
+      - medcore-net
+
+  ms-agendamiento:
+    build: ./ms-agendamiento
+    container_name: medcore-citas
+    environment:
+      - AUTH_SERVICE_URL=http://ms-auth-pacientes:8000
+    depends_on:
+      - ms-auth-pacientes
+    networks:
+      - medcore-net
+
+  ms-laboratorio:
+    build: ./ms-laboratorio
+    container_name: medcore-lab
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    networks:
+      - medcore-net
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: medcore-gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - AUTH_SERVICE_URL=http://ms-auth-pacientes:8000
+      - CITAS_SERVICE_URL=http://ms-agendamiento:8000
+      - LAB_SERVICE_URL=http://ms-laboratorio:8000
+    depends_on:
+      - ms-auth-pacientes
+      - ms-agendamiento
+      - ms-laboratorio
+    networks:
+      - medcore-net
+
+networks:
+  medcore-net:
+    driver: bridge
